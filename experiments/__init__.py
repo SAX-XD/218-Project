@@ -1,1 +1,0 @@
-"""Automated pathfinding benchmark package."""
