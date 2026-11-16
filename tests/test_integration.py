@@ -68,6 +68,56 @@ class IntegrationTests(unittest.TestCase):
             self.assertIn("path found", ui.status.get_text())
             self.assertEqual(len(ui.path) - 1, 12)
 
+    def test_ui_zoom_and_pan_stay_inside_the_grid(self):
+        from matplotlib.backend_bases import KeyEvent, MouseEvent
+        ui = GridUI(UI_SEARCHES, rows=12, cols=18)
+        canvas = ui.figure.canvas
+        canvas.draw()
+
+        def mouse(name, cell, **extra):
+            x, y = ui.axes.transData.transform((cell[1], cell[0]))
+            canvas.callbacks.process(name, MouseEvent(name, canvas, x, y, **extra))
+
+        def check_view():
+            x0, x1, y0, y1 = ui.view
+            self.assertGreaterEqual(x0, -0.5)
+            self.assertLessEqual(x1, 17.5 + 1e-9)
+            self.assertGreaterEqual(y0, -0.5)
+            self.assertLessEqual(y1, 11.5 + 1e-9)
+            # Cells stay square: the view keeps the grid's 18:12 shape.
+            self.assertAlmostEqual((x1 - x0) / (y1 - y0), 18 / 12)
+            self.assertEqual(ui.axes.get_xlim(), (x0, x1))
+            self.assertEqual(ui.axes.get_ylim(), (y1, y0))
+
+        for _ in range(30):                       # zoom in far past the limit
+            mouse("scroll_event", (9, 14), step=1)
+            check_view()
+        self.assertAlmostEqual(ui.view[3] - ui.view[2], 3)
+        self.assertTrue(ui.view[0] < 14 < ui.view[1])   # cursor cell still shown
+
+        # Drawing still hits the right cell while zoomed in.
+        mouse("button_press_event", (9, 14), button=1)
+        mouse("button_release_event", (9, 14), button=1)
+        self.assertEqual(ui.grid[9, 14], 1)
+
+        # Middle-drag pans without drawing; arrow keys pan; never off the grid.
+        walls = int(ui.grid.sum())
+        mouse("button_press_event", (9, 14), button=2)
+        mouse("motion_notify_event", (0, 0), button=2)
+        mouse("button_release_event", (0, 0), button=2)
+        check_view()
+        for key in ["left"] * 40 + ["up"] * 40 + ["right"] * 40 + ["down"] * 40:
+            canvas.callbacks.process("key_press_event", KeyEvent("key_press_event", canvas, key))
+            check_view()
+        self.assertEqual(int(ui.grid.sum()), walls)
+
+        for _ in range(30):                       # zoom out stops at the full grid
+            mouse("scroll_event", (9, 14), step=-1)
+        self.assertEqual(ui.view, ui.full_view)
+        mouse("scroll_event", (5, 5), step=3)
+        ui._reset_view()
+        self.assertEqual(ui.view, ui.full_view)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

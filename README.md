@@ -27,7 +27,7 @@ python3 main.py
 python3 main.py --rows 20 --cols 30
 ```
 
-Left drag draws walls, right drag erases, and S or G can be dragged to a new cell. Pick an algorithm at the bottom left and click **Run search**. Visited cells turn yellow in the order they were expanded, then the final path turns green. The status line reports the number of moves and of nodes expanded.
+Left drag draws walls, right drag erases, and S or G can be dragged to a new cell. Scroll the mouse wheel to zoom in and out around the cursor. To move around a zoomed-in grid, drag with the middle mouse button, hold Shift and drag, or use the arrow keys. Press 0 or click **Reset view** to see the whole grid again. Pick an algorithm at the bottom left and click **Run search**. Visited cells turn yellow in the order they were expanded, then the final path turns green. The status line reports the number of moves and of nodes expanded.
 
 ## Run the experiments
 

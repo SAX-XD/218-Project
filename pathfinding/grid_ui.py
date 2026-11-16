@@ -6,6 +6,11 @@ Return (visited_order, path), where visited_order is the order in which
 cells were expanded and path runs from start to goal. Return an empty
 path or None if the goal is unreachable.
 
+View controls: the mouse wheel zooms around the cursor; middle-button drag,
+Shift + left drag or the arrow keys pan; + and - zoom; 0, Home or the
+"Reset view" button show the whole grid again. Matplotlib's own toolbar is
+switched off because its zoom and pan modes clash with wall drawing.
+
 GridUI also accepts a dictionary {name: search callback}. It then shows a
 selector so the user can switch between algorithms and heuristics.
 """
@@ -25,6 +30,9 @@ Search = Callable[
 ]
 
 OPEN, WALL, VISITED, PATH, START, GOAL = range(6)
+ZOOM_STEP = 0.8      # view shrinks to 80% per wheel notch when zooming in
+MIN_VIEW_CELLS = 3   # closest zoom: about three cells across the short side
+PAN_KEYS = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 COLORS = ListedColormap(
     ["#f7f8fa", "#273447", "#f5cb58", "#44b982", "#2563eb", "#9333b8"]
 )
@@ -55,15 +63,26 @@ class GridUI:
         self.visited = iter(())
         self.path = []
 
-        self.figure, self.axes = plt.subplots(figsize=(9, 6.5))
-        self.figure.subplots_adjust(left=0.06, right=0.94, bottom=0.22, top=0.81)
+        # View state: the visible rectangle in cell units (x = column, y = row).
+        self.full_view = (-0.5, cols - 0.5, -0.5, rows - 0.5)
+        self.view = self.full_view
+        self.pan_anchor = None
+
+        # No Matplotlib toolbar: its zoom/pan modes would fight with drawing.
+        with plt.rc_context({"toolbar": "None"}):
+            self.figure, self.axes = plt.subplots(figsize=(9, 6.5))
+        self.figure.subplots_adjust(left=0.06, right=0.94, bottom=0.22, top=0.80)
         self.figure.suptitle("Intelligent Pathfinding", y=0.96, fontsize=19)
         self.figure.text(
-            0.5, 0.89, "Left drag draws walls  •  Right drag erases  •  Drag S or G to move",
+            0.5, 0.895, "Left drag draws walls  •  Right drag erases  •  Drag S or G to move",
             ha="center",
         )
         self.figure.text(
-            0.5, 0.855, "S = Start     G = Goal     Yellow = Visited     Green = Final path",
+            0.5, 0.862, "Scroll zooms  •  Middle drag, Shift + drag or arrow keys pan  •  0 resets the view",
+            ha="center", fontsize=9,
+        )
+        self.figure.text(
+            0.5, 0.829, "S = Start     G = Goal     Yellow = Visited     Green = Final path",
             ha="center", color="#475569", fontsize=9,
         )
 
@@ -86,13 +105,17 @@ class GridUI:
         # With several algorithms the selector takes the left of the button
         # row and the two buttons move right to make room.
         choosing = len(self.searches) > 1
-        run_left, reset_left = (0.46, 0.69) if choosing else (0.29, 0.52)
+        first_left = 0.40 if choosing else 0.215
         self.run_button = Button(
-            self.figure.add_axes([run_left, 0.055, 0.19, 0.06]), "Run search"
+            self.figure.add_axes([first_left, 0.055, 0.17, 0.06]), "Run search"
         )
         self.reset_button = Button(
-            self.figure.add_axes([reset_left, 0.055, 0.19, 0.06]), "Reset grid"
+            self.figure.add_axes([first_left + 0.185, 0.055, 0.17, 0.06]), "Reset grid"
         )
+        self.view_button = Button(
+            self.figure.add_axes([first_left + 0.37, 0.055, 0.17, 0.06]), "Reset view"
+        )
+        self.view_button.on_clicked(self._reset_view)
         self.selector = None
         if choosing:
             selector_axes = self.figure.add_axes([0.06, 0.02, 0.3, 0.125])
@@ -108,6 +131,8 @@ class GridUI:
         canvas.mpl_connect("button_press_event", self._on_press)
         canvas.mpl_connect("motion_notify_event", self._on_motion)
         canvas.mpl_connect("button_release_event", self._on_release)
+        canvas.mpl_connect("scroll_event", self._on_scroll)
+        canvas.mpl_connect("key_press_event", self._on_key)
         canvas.mpl_connect("close_event", self._on_close)
         self.timer = canvas.new_timer(interval=25)
         self.timer.add_callback(self._advance_animation)
@@ -122,6 +147,7 @@ class GridUI:
         return self.axes.text(
             0, 0, label, ha="center", va="center",
             color="white", fontweight="bold",
+            clip_on=True,  # hide the label when its cell is scrolled out of view
         )
 
     def _draw(self):
@@ -146,9 +172,76 @@ class GridUI:
             return row, col
         return None
 
+    # ---- zooming and panning -------------------------------------------
+
+    def _set_view(self, x0, y0, width, height):
+        """Show a width x height window, kept inside the grid."""
+        left, right, top, bottom = self.full_view
+        x0 = min(max(x0, left), right - width)
+        y0 = min(max(y0, top), bottom - height)
+        self.view = (x0, x0 + width, y0, y0 + height)
+        self.axes.set_xlim(x0, x0 + width)
+        self.axes.set_ylim(y0 + height, y0)  # row 0 stays at the top
+        self.figure.canvas.draw_idle()
+
+    def _zoom(self, factor, x=None, y=None):
+        """Scale the view by factor (< 1 zooms in), keeping (x, y) in place."""
+        x0, x1, y0, y1 = self.view
+        full_width = self.full_view[1] - self.full_view[0]
+        full_height = self.full_view[3] - self.full_view[2]
+        if x is None or y is None:
+            x, y = (x0 + x1) / 2, (y0 + y1) / 2
+        # Scale both directions together so the cells stay square.
+        smallest = min(1.0, MIN_VIEW_CELLS / min(full_width, full_height))
+        scale = min(max((x1 - x0) / full_width * factor, smallest), 1.0)
+        width, height = full_width * scale, full_height * scale
+        ratio = width / (x1 - x0)
+        self._set_view(x - (x - x0) * ratio, y - (y - y0) * ratio, width, height)
+
+    def _reset_view(self, _event=None):
+        left, _right, top, _bottom = self.full_view
+        self._set_view(left, top, self.cols, self.rows)
+
+    def _on_scroll(self, event):
+        if event.inaxes is not self.axes or event.xdata is None:
+            return
+        self._zoom(ZOOM_STEP ** event.step, event.xdata, event.ydata)
+
+    def _on_key(self, event):
+        key = event.key or ""
+        x0, x1, y0, y1 = self.view
+        if key in PAN_KEYS:
+            dx, dy = PAN_KEYS[key]
+            step = max(1.0, 0.15 * min(x1 - x0, y1 - y0))
+            self._set_view(x0 + dx * step, y0 + dy * step, x1 - x0, y1 - y0)
+        elif key in ("+", "="):
+            self._zoom(ZOOM_STEP)
+        elif key in ("-", "_"):
+            self._zoom(1 / ZOOM_STEP)
+        elif key in ("0", "home"):
+            self._reset_view()
+
+    def _pan_to(self, event):
+        """Drag the grid with the mouse; works even outside the axes."""
+        px, py, (x0, x1, y0, y1) = self.pan_anchor
+        box = self.axes.bbox
+        width, height = x1 - x0, y1 - y0
+        self._set_view(
+            x0 - (event.x - px) * width / box.width,
+            y0 + (event.y - py) * height / box.height,  # pixel y points up
+            width, height,
+        )
+
+    # ---- editing ---------------------------------------------------------
+
     def _on_press(self, event):
         cell = self._cell_at(event)
-        if cell is None or event.button not in (1, 3):
+        if cell is None or self.drag_mode is not None or self.pan_anchor is not None:
+            return
+        if event.button == 2 or (event.button == 1 and event.key == "shift"):
+            self.pan_anchor = (event.x, event.y, self.view)
+            return
+        if event.button not in (1, 3):
             return
         if event.button == 3:
             self.drag_mode = "erase"
@@ -162,6 +255,9 @@ class GridUI:
         self._edit_cell(cell)
 
     def _on_motion(self, event):
+        if self.pan_anchor is not None:
+            self._pan_to(event)
+            return
         if self.drag_mode is None:
             return
         cell = self._cell_at(event)
@@ -171,6 +267,7 @@ class GridUI:
         self._edit_cell(cell)
 
     def _on_release(self, _event):
+        self.pan_anchor = None
         self.drag_mode = None
         self.last_cell = None
 
