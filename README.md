@@ -18,6 +18,10 @@ On Windows use `python` instead of `python3`.
 
 ## Run the interactive demo
 
+The quickest way is to double-click `launch_demo.bat` (Windows) or `launch_demo.command` (macOS). It installs the libraries the first time and then opens the demo. On macOS, if the file will not open, run `chmod +x launch_demo.command` once in Terminal.
+
+From a terminal:
+
 ```bash
 python3 main.py
 python3 main.py --rows 20 --cols 30
@@ -52,6 +56,8 @@ python3 -m unittest discover -s tests -v
 ```
 csci218-pathfinding/
 ├── main.py                      entry point: opens the UI           (Member 1)
+├── launch_demo.bat              double-click launcher, Windows      (Member 1)
+├── launch_demo.command          double-click launcher, macOS        (Member 1)
 ├── run_experiments.py           headless benchmark and charts       (Member 5)
 ├── requirements.txt
 ├── pathfinding/
