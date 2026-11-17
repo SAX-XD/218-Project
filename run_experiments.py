@@ -1,11 +1,4 @@
-"""Headless, reproducible benchmark for Dijkstra and A*.
 
-Usage:
-    python run_experiments.py --trials 50 --sizes 20 50 100 --densities 0.1 0.2 0.3
-
-Runs 50 PAIRED random grids per size/density, meaning 50 trials for EACH
-algorithm under EACH condition. Saves raw CSV, summary CSV and PNG charts.
-"""
 from __future__ import annotations
 
 import argparse
@@ -143,8 +136,7 @@ def run(trials, sizes, densities, master_seed, output_dir):
                                  "runtime_ms": elapsed_ms,
                                  "nodes_expanded": result["nodes_expanded"],
                                  "path_cost": result["path_cost"], "success": success})
-                # Every algorithm is optimal here (Dijkstra, and A* with an
-                # admissible heuristic), so all must agree on solvability and cost.
+                
                 results = list(outcomes.values())
                 for success, cost in results[1:]:
                     if success != results[0][0] or not math.isclose(cost, results[0][1]):
