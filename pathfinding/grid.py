@@ -4,7 +4,6 @@ WALL = -1
 STRAIGHT = [(-1, 0), (1, 0), (0, -1), (0, 1)]              # up, down, left, right
 DIAGONAL = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
 
-
 class Grid:
     def __init__(self, cells, diagonal=False):
         self.cells = [list(row) for row in cells]
