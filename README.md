@@ -55,22 +55,22 @@ python3 -m unittest discover -s tests -v
 
 ```
 csci218-pathfinding/
-├── main.py                      entry point: opens the UI           (Member 1)
-├── launch_demo.bat              double-click launcher, Windows      (Member 1)
-├── launch_demo.command          double-click launcher, macOS        (Member 1)
-├── run_experiments.py           headless benchmark and charts       (Member 5)
+├── main.py                      entry point: opens the UI           Saeed
+├── launch_demo.bat              double-click launcher, Windows      Saeed
+├── launch_demo.command          double-click launcher, macOS        Saeed
+├── run_experiments.py           headless benchmark and charts       Malak
 ├── requirements.txt
 ├── pathfinding/
-│   ├── adapters.py              shared interface for all algorithms (Member 1)
-│   ├── grid_ui.py               interactive grid and animation      (Member 2)
-│   ├── grid.py                  Grid class used by Dijkstra         (Member 3)
-│   ├── result.py                SearchResult record                 (Member 3)
-│   ├── dijkstra.py              Dijkstra's algorithm                (Member 3)
-│   └── astar.py                 A* with two heuristics              (Member 4)
+│   ├── adapters.py              shared interface for all algorithms Saeed
+│   ├── grid_ui.py               interactive grid and animation      Amani
+│   ├── grid.py                  Grid class used by Dijkstra         Hala
+│   ├── result.py                SearchResult record                 Hala
+│   ├── dijkstra.py              Dijkstra's algorithm                Hala
+│   └── astar.py                 A* with two heuristics              Nour
 ├── experiments/
-│   ├── algorithm_adapter.py     algorithms given to the benchmark   (Member 5)
-│   ├── grid_generator.py        reproducible random grids           (Member 5)
-│   └── reference_algorithms.py  independent oracle used by tests    (Member 5)
+│   ├── algorithm_adapter.py     algorithms given to the benchmark   Malak
+│   ├── grid_generator.py        reproducible random grids           Malak
+│   └── reference_algorithms.py  independent oracle used by tests    Malak
 ├── results/                     CSV output of the full run
 ├── charts/                      nine comparison charts
 └── tests/
