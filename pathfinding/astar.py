@@ -32,12 +32,7 @@ def astar(grid, start, goal, heuristic="manhattan", record_order=False):
 
     h = manhattan if heuristic == "manhattan" else euclidean
     serial = count()
-    # Queue entries are (f, h, serial, g, node). Lowest f = g + h comes first.
-    # Tie-break: among equal f, the node with the smaller h (closer to the
-    # goal, so further along its path) goes first. Without this, an open grid
-    # has many cells with the same f under Manhattan distance and A* ends up
-    # expanding almost as many nodes as Dijkstra. The path stays optimal,
-    # because the order among equal-f nodes does not affect the cost found.
+  
     start_h = h(start, goal)
     frontier = [(start_h, start_h, next(serial), 0, start)]
     g_score = {start: 0}
@@ -72,7 +67,7 @@ def astar(grid, start, goal, heuristic="manhattan", record_order=False):
             return result(path, float(current_g))
 
         r, c = current
-        # Neighbour order: up, down, left, right (same as Dijkstra).
+        
         for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             neighbour = (r + dr, c + dc)
             nr, nc = neighbour
