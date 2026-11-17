@@ -12,14 +12,6 @@ def euclidean(a, b):
 
 
 def astar(grid, start, goal, heuristic="manhattan", record_order=False):
-    """Four-directional search on a valid rectangular 0/1 grid.
-
-    Coordinates: (row, column). All moves cost 1.
-    Nodes expanded includes the processed goal, matching Dijkstra.
-    Runtime is measured externally by run_experiments.py.
-    record_order is for UI playback; leave False for benchmarks.
-    Grid shape and cell values must be validated before benchmarking.
-    """
     if heuristic not in ("manhattan", "euclidean"):
         raise ValueError("Choose 'manhattan' or 'euclidean'")
     if not grid or not grid[0]:
