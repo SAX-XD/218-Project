@@ -1,8 +1,3 @@
-"""Correctness-checked reference algorithms used UNTIL teammate code is plugged in.
-
-Movement: 4-directional, uniform edge cost 1, Manhattan heuristic for A*.
-These implementations are not a substitute for evaluating the actual group's code.
-"""
 from __future__ import annotations
 
 import heapq
@@ -33,7 +28,7 @@ def _shortest_path(grid: Grid, start: Point, goal: Point, use_heuristic: bool) -
         if g != best_g.get(current) or current in closed:
             continue
         closed.add(current)
-        expanded += 1  # Count a valid node popped/expanded, including the goal
+        expanded += 1  
         if current == goal:
             path = [goal]
             while path[-1] != start:
