@@ -1,10 +1,3 @@
-# MEMBER 4: A* and heuristics implementation.
-# Integration status (Member 1): connected to the UI and to Member 3's
-# Dijkstra through pathfinding/adapters.py. The UI heuristic selector passes
-# heuristic="manhattan" or "euclidean"; record_order=True gives the UI the
-# expansion order to animate after the search finishes.
-# tests/test_integration.py checks both heuristics against Member 3's
-# Dijkstra on the same grids (equal path cost, not identical coordinates).
 
 import heapq
 import math
