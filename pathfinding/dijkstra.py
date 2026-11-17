@@ -3,8 +3,6 @@ import itertools
 import time
 
 from .result import SearchResult, reconstruct_path
-
-
 def dijkstra(grid, start, goal):
     for name, cell in (("start", start), ("goal", goal)):
         if not grid.in_bounds(cell):
