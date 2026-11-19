@@ -45,7 +45,7 @@ class DijkstraTests(unittest.TestCase):
                          ([(0, 0)], 0.0, 1))
 
     def test_weighted_terrain_is_avoided_when_cheaper(self):
-        # Straight across the 9s costs 18; going around on open cells costs 6.
+        # Straight across the 9s costs 18; going around on open cells costs 5.
         result = dijkstra(Grid.from_strings([".99.", "...."]), (0, 0), (0, 3))
         self.assertEqual(result.cost, 5)
         self.assertNotIn((0, 1), result.path)
